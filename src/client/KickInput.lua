@@ -175,7 +175,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	elseif input.KeyCode == Enum.KeyCode.Down then
 		currentForce = math.max(PhysicsConfig.MIN_KICK_FORCE, currentForce - 10)
 		forceLabel.Text = "Сила: " .. tostring(currentForce)
-	elseif input.KeyCode == Enum.KeyCode.Space then
+	elseif input.KeyCode == Enum.KeyCode.F then
 		sendKick()
 	end
 end)
