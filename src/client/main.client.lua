@@ -1,11 +1,9 @@
 --!strict
--- CrazyAmazy — клиентский модуль (StarterPlayerScripts, LocalScript)
--- На Этапе 1 это заглушка. Игровая логика добавляется начиная с Этапа 3.
+-- CrazyAmazy — клиентский модуль (StarterPlayerScripts)
+-- Этап 3: точка входа клиента (ввод, UI, камера запускаются как отдельные LocalScripts)
 
-local Client = {}
+local Players = game:GetService("Players")
 
-function Client.init(): ()
-	print("[CrazyAmazy Client] init — заглушка клиентского модуля")
-end
+local player = Players.LocalPlayer
 
-return Client
+print(string.format("[CrazyAmazy Client] init — Этап 3 physics sandbox (игрок %s)", player.Name))

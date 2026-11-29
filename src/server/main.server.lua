@@ -1,11 +1,12 @@
 --!strict
 -- CrazyAmazy — серверный модуль (ServerScriptService)
--- На Этапе 1 это заглушка. Игровая логика добавляется начиная с Этапа 3.
+-- Этап 3: инициализация KolobokService (физика Колобка, удары, остановка)
 
-local Server = {}
+local KolobokService = require(script:WaitForChild("KolobokService"))
 
-function Server.init(): ()
-	print("[CrazyAmazy Server] init — заглушка серверного модуля")
+local function init(): ()
+	print("[CrazyAmazy Server] init — Этап 3 physics sandbox")
+	KolobokService.init()
 end
 
-return Server
+init()
