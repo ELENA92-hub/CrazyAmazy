@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Rojo-rbx/rojo/master/rojo.schema.json",
+  "name": "CrazyAmazy",
+  "servePort": 40602,
+  "quiet": false,
+  "include": [
+    "default.project.json",
+    "src/**",
+    "docs/**"
+  ],
+  "map": [
+    {
+      "instance": "ServerScriptService",
+      "path": "src/server"
+    },
+    {
+      "instance": "StarterPlayer.StarterPlayerScripts",
+      "path": "src/client"
+    },
+    {
+      "instance": "ReplicatedStorage",
+      "path": "src/shared"
+    }
+  ]
+}
