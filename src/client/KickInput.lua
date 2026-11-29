@@ -9,19 +9,37 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local function requireModule(parent, name)
-    local obj = parent:FindFirstChild(name) or parent:FindFirstChild(name .. ".lua")
-    if not obj then
-        obj = parent:WaitForChild(name, 3) or parent:WaitForChild(name .. ".lua", 3)
+-- --- Устойчивая загрузка модуля с fallback к дефолтным значениям -------------
+local PhysicsConfig = {}
+local function loadPhysicsConfig()
+    local obj = ReplicatedStorage:FindFirstChild("PhysicsConfig") or ReplicatedStorage:FindFirstChild("PhysicsConfig.lua")
+    if obj then
+        local ok, mod = pcall(require, obj)
+        if ok and type(mod) == "table" then
+            print("[CrazyAmazy] KickInput: PhysicsConfig загружен из ReplicatedStorage")
+            return mod
+        end
+        warn("[CrazyAmazy] KickInput: не удалось требуить PhysicsConfig:", tostring(mod))
     end
-    if not obj then
-        error(string.format("[CrazyAmazy] Module %q not found in %s", name, parent:GetFullName()))
-    end
-    return require(obj)
+    -- Fallback: дефолтные гипотезы (без блокировки инициализации UI)
+    print("[CrazyAmazy] KickInput: PhysicsConfig не найден, используются дефолтные значения")
+    return {
+        STOP_SPEED_THRESHOLD = 0.5,
+        STOP_HOLD_SECONDS = 1.0,
+        MIN_KICK_ANGLE = 0,
+        MAX_KICK_ANGLE = 360,
+        MIN_KICK_FORCE = 10,
+        MAX_KICK_FORCE = 60,
+        KOLOBOK_MASS = 8,
+        STOP_CHECK_INTERVAL = 0.05,
+        FRICTION = 2.0,
+        DAMPING = 0.97,
+    }
 end
 
-local PhysicsConfig = requireModule(ReplicatedStorage, "PhysicsConfig")
+PhysicsConfig = loadPhysicsConfig()
 
+-- --- Состояние UI -----------------------------------------------------------
 local kickRemote: RemoteEvent? = nil
 local stateValue: StringValue? = nil
 local countValue: IntValue? = nil
@@ -29,7 +47,7 @@ local countValue: IntValue? = nil
 local currentAngle = 45
 local currentForce = 50
 
--- Создаём GUI
+-- --- Создаём GUI ------------------------------------------------------------
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "KickTestGui"
 screenGui.ResetOnSpawn = false
@@ -114,70 +132,71 @@ statusLabel.TextScaled = true
 statusLabel.Font = Enum.Font.Gotham
 statusLabel.Parent = screenGui
 
+-- --- RemoteEvent и значения состояния ---------------------------------------
 local function ensureRemote()
-	if not kickRemote then
-		kickRemote = ReplicatedStorage:FindFirstChild("KickRequest")
-	end
-	if not stateValue then
-		stateValue = ReplicatedStorage:FindFirstChild("RoundState")
-	end
-	if not countValue then
-		countValue = ReplicatedStorage:FindFirstChild("KickCount")
-	end
+    if not kickRemote then
+        kickRemote = ReplicatedStorage:FindFirstChild("KickRequest")
+    end
+    if not stateValue then
+        stateValue = ReplicatedStorage:FindFirstChild("RoundState")
+    end
+    if not countValue then
+        countValue = ReplicatedStorage:FindFirstChild("KickCount")
+    end
 end
 
 local function updateUIFromServer()
-	ensureRemote()
-	if stateValue then
-		local ready = stateValue.Value == "ReadyToKick"
-		kickButton.Active = ready
-		kickButton.BackgroundColor3 = ready and Color3.fromRGB(0, 170, 80) or Color3.fromRGB(100, 100, 100)
-		statusLabel.Text = ready and "Готов к удару" or "Колобк движется… подождите остановки"
-		statusLabel.TextColor3 = ready and Color3.fromRGB(120, 255, 120) or Color3.fromRGB(255, 180, 120)
-	end
-	if countValue then
-		countLabel.Text = "Ударов: " .. tostring(countValue.Value)
-	end
+    ensureRemote()
+    if stateValue then
+        local ready = stateValue.Value == "ReadyToKick"
+        kickButton.Active = ready
+        kickButton.BackgroundColor3 = ready and Color3.fromRGB(0, 170, 80) or Color3.fromRGB(100, 100, 100)
+        statusLabel.Text = ready and "Готов к удару" or "Колобк движется… подождите остановки"
+        statusLabel.TextColor3 = ready and Color3.fromRGB(120, 255, 120) or Color3.fromRGB(255, 180, 120)
+    end
+    if countValue then
+        countLabel.Text = "Ударов: " .. tostring(countValue.Value)
+    end
 end
 
 -- Периодически сверяемся с сервером (состояние и счётчик)
 task.spawn(function()
-	while true do
-		task.wait(0.2)
-		updateUIFromServer()
-	end
+    while true do
+        task.wait(0.2)
+        updateUIFromServer()
+    end
 end)
 
 local function sendKick()
-	ensureRemote()
-	if not kickRemote then
-		warn("[CrazyAmazy] KickRequest RemoteEvent не найден")
-		return
-	end
-	if stateValue and stateValue.Value ~= "ReadyToKick" then
-		return
-	end
-	kickRemote:FireServer(currentAngle, currentForce)
+    ensureRemote()
+    if not kickRemote then
+        warn("[CrazyAmazy] KickRequest RemoteEvent не найден")
+        return
+    end
+    if stateValue and stateValue.Value ~= "ReadyToKick" then
+        return
+    end
+    kickRemote:FireServer(currentAngle, currentForce)
 end
 
--- Управление углами/силой клавиатурой (для ПК-теста Этапа 3)
+-- --- Управление углами/силой и пинок ----------------------------------------
+-- Клавиша F — пинок (без блокировки через gameProcessed, как на Этапе 3)
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
-	if gameProcessed then return end
-	if input.KeyCode == Enum.KeyCode.Left then
-		currentAngle = math.max(PhysicsConfig.MIN_KICK_ANGLE, currentAngle - 15)
-		angleLabel.Text = "Угол: " .. tostring(currentAngle) .. "°"
-	elseif input.KeyCode == Enum.KeyCode.Right then
-		currentAngle = math.min(PhysicsConfig.MAX_KICK_ANGLE, currentAngle + 15)
-		angleLabel.Text = "Угол: " .. tostring(currentAngle) .. "°"
-	elseif input.KeyCode == Enum.KeyCode.Up then
-		currentForce = math.min(PhysicsConfig.MAX_KICK_FORCE, currentForce + 10)
-		forceLabel.Text = "Сила: " .. tostring(currentForce)
-	elseif input.KeyCode == Enum.KeyCode.Down then
-		currentForce = math.max(PhysicsConfig.MIN_KICK_FORCE, currentForce - 10)
-		forceLabel.Text = "Сила: " .. tostring(currentForce)
-	elseif input.KeyCode == Enum.KeyCode.F then
-		sendKick()
-	end
+    if input.KeyCode == Enum.KeyCode.Left then
+        currentAngle = math.max(PhysicsConfig.MIN_KICK_ANGLE, currentAngle - 15)
+        angleLabel.Text = "Угол: " .. tostring(currentAngle) .. "°"
+    elseif input.KeyCode == Enum.KeyCode.Right then
+        currentAngle = math.min(PhysicsConfig.MAX_KICK_ANGLE, currentAngle + 15)
+        angleLabel.Text = "Угол: " .. tostring(currentAngle) .. "°"
+    elseif input.KeyCode == Enum.KeyCode.Up then
+        currentForce = math.min(PhysicsConfig.MAX_KICK_FORCE, currentForce + 10)
+        forceLabel.Text = "Сила: " .. tostring(currentForce)
+    elseif input.KeyCode == Enum.KeyCode.Down then
+        currentForce = math.max(PhysicsConfig.MIN_KICK_FORCE, currentForce - 10)
+        forceLabel.Text = "Сила: " .. tostring(currentForce)
+    elseif input.KeyCode == Enum.KeyCode.F then
+        sendKick()
+    end
 end)
 
 kickButton.MouseButton1Click:Connect(sendKick)
