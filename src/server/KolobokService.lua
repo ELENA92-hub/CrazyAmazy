@@ -6,7 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
-local PhysicsConfig = require(ReplicatedStorage:WaitForChild("PhysicsConfig"))
+local PhysicsConfig = require(ReplicatedStorage:WaitForChild("PhysicsConfig.lua"))
 
 local KolobokService = {}
 
@@ -96,7 +96,7 @@ function KolobokService.init(): ()
 		end
 	end)
 
-	print("[CrazyAmazy] KolobokService.init — Этап 3physics sandbox готов")
+	print("[CrazyAmazy] KolobokService.init — Этап 3 physics sandbox готов")
 end
 
 function KolobokService.handleKickRequest(player: Player, angleDegrees: number, force: number): ()
