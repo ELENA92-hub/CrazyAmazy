@@ -73,9 +73,8 @@ function KolobokService.init(): ()
 	kolobok.CustomPhysicalProperties = PhysicalProperties.new(
 		PhysicsConfig.KOLOBOK_MASS,
 		0.3, -- трение
-		0.5, -- упругость
-		0.1  -- вес ElasticityWeight
-	)
+		0.5 -- упругость
+			)
 	kolobok.Color = Color3.fromRGB(255, 200, 50)
 	kolobok.Parent = workspace
 
