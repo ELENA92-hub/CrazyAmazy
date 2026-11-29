@@ -9,7 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local PhysicsConfig = require(ReplicatedStorage:WaitForChild("PhysicsConfig"))
+local PhysicsConfig = require(ReplicatedStorage:WaitForChild("PhysicsConfig.lua"))
 
 local kickRemote: RemoteEvent? = nil
 local stateValue: StringValue? = nil
