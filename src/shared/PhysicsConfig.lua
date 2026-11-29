@@ -15,12 +15,18 @@ PhysicsConfig.MAX_KICK_ANGLE = 360
 
 -- Диапазон силы удара — гипотезы
 PhysicsConfig.MIN_KICK_FORCE = 10
-PhysicsConfig.MAX_KICK_FORCE = 100
+PhysicsConfig.MAX_KICK_FORCE = 60 -- снижена, чтобы шар не улетал слишком далеко
 
 -- Масса Колобка — гипотеза
-PhysicsConfig.KOLOBOK_MASS = 5
+PhysicsConfig.KOLOBOK_MASS = 8 -- увеличена, чтобы инерция была меньше
 
 -- Интервал проверки остановки (сек) — не на каждый кадр
-PhysicsConfig.STOP_CHECK_INTERVAL = 0.1
+PhysicsConfig.STOP_CHECK_INTERVAL = 0.05
+
+-- Трение материала Колобка (выше = быстрее затухает) — гипотеза
+PhysicsConfig.FRICTION = 2.0
+
+-- Коэффициент линейного затухания скорости в Heartbeat (1.0 = нет затухания, 0.9 = сильное) — гипотеза
+PhysicsConfig.DAMPING = 0.97
 
 return PhysicsConfig

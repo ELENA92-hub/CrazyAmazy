@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local function requireModule(parent, name)
     local obj = parent:FindFirstChild(name) or parent:FindFirstChild(name .. ".lua")
@@ -52,7 +53,7 @@ local function setKickCount(count: number): ()
 end
 
 function KolobokService.init(): ()
-	-- Создаём платформу (плоская тестовая площадка)
+	-- Создаём платформу (плоская тестовая площадка 64x64)
 	platform = Instance.new("Part")
 	platform.Name = "TestPlatform"
 	platform.Size = Vector3.new(64, 1, 64)
@@ -61,6 +62,24 @@ function KolobokService.init(): ()
 	platform.Material = Enum.Material.Plastic
 	platform.Color = Color3.fromRGB(140, 140, 140)
 	platform.Parent = workspace
+
+	-- Бортики вокруг платформы (чтобы Колобк не улетал за край в песочнице)
+	local function makeBumper(name, size, position)
+		local bumper = Instance.new("Part")
+		bumper.Name = name
+		bumper.Size = size
+		bumper.Position = position
+		bumper.Anchored = true
+		bumper.Material = Enum.Material.Plastic
+		bumper.Color = Color3.fromRGB(80, 80, 80)
+		bumper.Parent = workspace
+		return bumper
+	end
+
+	makeBumper("BumperNorth", Vector3.new(66, 1, 2), Vector3.new(0, 0.5, -33))
+	makeBumper("BumperSouth", Vector3.new(66, 1, 2), Vector3.new(0, 0.5, 33))
+	makeBumper("BumperWest", Vector3.new(2, 1, 64), Vector3.new(-33, 0.5, 0))
+	makeBumper("BumperEast", Vector3.new(2, 1, 64), Vector3.new(33, 0.5, 0))
 
 	-- Создаём Колобк (шар)
 	kolobok = Instance.new("Part")
@@ -72,9 +91,9 @@ function KolobokService.init(): ()
 	kolobok.Massless = false
 	kolobok.CustomPhysicalProperties = PhysicalProperties.new(
 		PhysicsConfig.KOLOBOK_MASS,
-		0.3, -- трение
+		PhysicsConfig.FRICTION, -- трение (высокое = быстрое затухание)
 		0.5 -- упругость
-			)
+	)
 	kolobok.Color = Color3.fromRGB(255, 200, 50)
 	kolobok.Parent = workspace
 
@@ -98,12 +117,30 @@ function KolobokService.init(): ()
 		KolobokService.handleKickRequest(player, angleDegrees, force)
 	end)
 
-	-- Цикл отслеживания остановки (интервал 0.1 сек, не на каждый кадр)
+	-- Цикл отслеживания остановки (интервал 0.05 сек, не на каждый кадр)
 	task.spawn(function()
 		while true do
 			task.wait(PhysicsConfig.STOP_CHECK_INTERVAL)
 			KolobokService.updateStopTracking()
 		end
+	end)
+
+	-- Плавное торможение в Heartbeat: затухание скорости, пока Колобк движется
+	RunService.Heartbeat:Connect(function()
+		if state ~= "Moving" then
+			return
+		end
+		if not kolobok then
+			return
+		end
+		local velocity = kolobok.AssemblyLinearVelocity
+		-- Уменьшаем горизонтальную скорость на коэффициент DAMPING каждый кадр
+		local damping = PhysicsConfig.DAMPING
+		kolobok.AssemblyLinearVelocity = Vector3.new(
+			velocity.X * damping,
+			velocity.Y,
+			velocity.Z * damping
+		)
 	end)
 
 	print("[CrazyAmazy] KolobokService.init — Этап 3 physics sandbox готов")
