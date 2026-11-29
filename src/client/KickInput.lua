@@ -9,7 +9,18 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local PhysicsConfig = require(ReplicatedStorage:WaitForChild("PhysicsConfig.lua"))
+local function requireModule(parent, name)
+    local obj = parent:FindFirstChild(name) or parent:FindFirstChild(name .. ".lua")
+    if not obj then
+        obj = parent:WaitForChild(name, 3) or parent:WaitForChild(name .. ".lua", 3)
+    end
+    if not obj then
+        error(string.format("[CrazyAmazy] Module %q not found in %s", name, parent:GetFullName()))
+    end
+    return require(obj)
+end
+
+local PhysicsConfig = requireModule(ReplicatedStorage, "PhysicsConfig")
 
 local kickRemote: RemoteEvent? = nil
 local stateValue: StringValue? = nil
