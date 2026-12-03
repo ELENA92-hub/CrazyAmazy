@@ -1,204 +1,266 @@
 --!strict
--- CrazyAmazy — клиентский ввод удара (Этап 3, упрощённый UI)
--- Этап 4 заменит это прицелом и зарядкой силы.
+-- CrazyAmazy — клиентский интерфейс удара и прицела (Этап 4: прицел, камера и мобильный UX)
+-- Отправляет запрос на удар по кнопке «ПИНКНУТЬ КОЛОБКА» и рисует 3D-индикатор направления.
 
+local Players = game:GetService("Players") :: Players
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService") :: RunService
+local Workspace = game:GetService("Workspace") :: Workspace
 
-local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui")
+local PhysicsConfig = require(ReplicatedStorage:WaitForChild("PhysicsConfig"))
 
--- --- Устойчивая загрузка модуля с fallback к дефолтным значениям -------------
-local PhysicsConfig = {}
-local function loadPhysicsConfig()
-    local obj = ReplicatedStorage:FindFirstChild("PhysicsConfig.shared.lua") or ReplicatedStorage:FindFirstChild("PhysicsConfig")
-    if obj then
-        local ok, mod = pcall(require, obj)
-        if ok and type(mod) == "table" then
-            print("[CrazyAmazy] KickInput: PhysicsConfig загружен из ReplicatedStorage")
-            return mod
-        end
-        warn("[CrazyAmazy] KickInput: не удалось требуить PhysicsConfig:", tostring(mod))
-    end
-    -- Fallback: дефолтные гипотезы (без блокировки инициализации UI)
-    print("[CrazyAmazy] KickInput: PhysicsConfig не найден, используются дефолтные значения")
-    return {
-        STOP_SPEED_THRESHOLD = 0.5,
-        STOP_HOLD_SECONDS = 1.0,
-        MIN_KICK_ANGLE = 0,
-        MAX_KICK_ANGLE = 360,
-        MIN_KICK_FORCE = 10,
-        MAX_KICK_FORCE = 100,
-        KOLOBOK_MASS = 5,
-        STOP_CHECK_INTERVAL = 0.05,
-        FRICTION = 0.3,
-        DAMPING = 0.99,
-    }
+local kickRemote = ReplicatedStorage:WaitForChild("KickRequest") :: RemoteEvent
+local roundStateValue = ReplicatedStorage:WaitForChild("RoundState") :: StringValue
+local kickCountValue = ReplicatedStorage:WaitForChild("KickCount") :: IntValue
+
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+
+local aimAngleDeg = PhysicsConfig.DEFAULT_AIM_ANGLE_DEG
+local kickPower = PhysicsConfig.DEFAULT_KICK_POWER
+localPlayer:SetAttribute("AimAngleDeg", aimAngleDeg)
+
+local function wrapAngle(deg: number): number
+	local wrapped = deg % 360
+	if wrapped < 0 then
+		wrapped += 360
+	end
+	return wrapped
 end
 
-PhysicsConfig = loadPhysicsConfig()
+-- 3D-индикатор направления и силы пинка от Колобка
+local aimLine = Instance.new("Part") :: Part
+aimLine.Name = "KolobokAimIndicator"
+aimLine.Anchored = true
+aimLine.CanCollide = false
+aimLine.CanQuery = false
+aimLine.CanTouch = false
+aimLine.CastShadow = false
+aimLine.Material = Enum.Material.Neon
+aimLine.Color = Color3.fromRGB(255, 196, 54)
+aimLine.Size = Vector3.new(0.35, 0.15, 6)
+aimLine.Transparency = 0.15
+aimLine.Parent = Workspace
 
--- --- Состояние UI -----------------------------------------------------------
-local kickRemote: RemoteEvent? = nil
-local stateValue: StringValue? = nil
-local countValue: IntValue? = nil
+local function updateAimIndicator()
+	local isReady = roundStateValue.Value == "ReadyToKick"
+	local kolobok = Workspace:FindFirstChild("Kolobok") :: BasePart?
+	if not isReady or not kolobok then
+		aimLine.Transparency = 1
+		return
+	end
 
-local currentAngle = 45
-local currentForce = 50
+	aimLine.Transparency = 0.15
+	local powerAlpha = math.clamp(
+		(kickPower - PhysicsConfig.MIN_KICK_POWER) / math.max(1, PhysicsConfig.MAX_KICK_POWER - PhysicsConfig.MIN_KICK_POWER),
+		0,
+		1
+	)
+	local length = 4 + powerAlpha * 8
+	aimLine.Size = Vector3.new(0.35, 0.15, length)
 
--- --- Создаём GUI ------------------------------------------------------------
-local screenGui = Instance.new("ScreenGui")
+	local rad = math.rad(aimAngleDeg)
+	local dir = Vector3.new(math.cos(rad), 0, math.sin(rad))
+	local startPos = kolobok.Position + Vector3.new(0, 0.1, 0) + dir * (PhysicsConfig.KOLOBOK_DIAMETER * 0.5 + length * 0.5 + 0.3)
+	aimLine.CFrame = CFrame.lookAt(startPos, startPos + dir)
+end
+
+RunService.RenderStepped:Connect(updateAimIndicator)
+
+-- Мобильный и десктопный UI-конструктор
+local function makeLabel(
+	parent: Instance,
+	size: UDim2,
+	position: UDim2,
+	textSize: number,
+	color: Color3,
+	align: Enum.TextXAlignment
+): TextLabel
+	local label = Instance.new("TextLabel") :: TextLabel
+	label.Name = "Label"
+	label.Size = size
+	label.Position = position
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.TextColor3 = color
+	label.TextSize = textSize
+	label.TextXAlignment = align
+	label.Text = ""
+	label.Parent = parent
+	return label
+end
+
+local function makeButton(
+	parent: Instance,
+	size: UDim2,
+	position: UDim2,
+	text: string,
+	bgColor: Color3,
+	textSize: number
+): TextButton
+	local button = Instance.new("TextButton") :: TextButton
+	button.Name = text
+	button.Size = size
+	button.Position = position
+	button.BackgroundColor3 = bgColor
+	button.BorderSizePixel = 0
+	button.Font = Enum.Font.GothamBold
+	button.TextColor3 = Color3.fromRGB(255, 255, 255)
+	button.TextSize = textSize
+	button.Text = text
+	button.Parent = parent
+
+	local corner = Instance.new("UICorner") :: UICorner
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = button
+
+	return button
+end
+
+local screenGui = Instance.new("ScreenGui") :: ScreenGui
 screenGui.Name = "KickTestGui"
 screenGui.ResetOnSpawn = false
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
-local frame = Instance.new("Frame")
-frame.Name = "KickFrame"
-frame.Size = UDim2.new(0, 300, 0, 220)
-frame.Position = UDim2.new(0.5, -150, 0.82, -110)
-frame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
-frame.BorderSizePixel = 0
-frame.Parent = screenGui
+-- Нижняя панель по центру — удобно для большого пальца на смартфоне и не перекрывает Колобка
+local panel = Instance.new("Frame") :: Frame
+panel.Name = "Panel"
+panel.AnchorPoint = Vector2.new(0.5, 1)
+panel.Size = UDim2.fromOffset(340, 192)
+panel.Position = UDim2.new(0.5, 0, 1, -16)
+panel.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
+panel.BackgroundTransparency = 0.14
+panel.BorderSizePixel = 0
+panel.Parent = screenGui
 
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 12)
-corner.Parent = frame
+local panelCorner = Instance.new("UICorner") :: UICorner
+panelCorner.CornerRadius = UDim.new(0, 14)
+panelCorner.Parent = panel
 
-local title = Instance.new("TextLabel")
-title.Name = "Title"
-title.Size = UDim2.new(1, -20, 0, 30)
-title.Position = UDim2.new(0, 10, 0, 8)
-title.BackgroundTransparency = 1
-title.Text = "Тест удара (Этап 3)"
-title.TextColor3 = Color3.new(1, 1, 1)
-title.TextScaled = true
-title.Font = Enum.Font.GothamBold
-title.Parent = frame
+local statusLabel = makeLabel(
+	panel,
+	UDim2.new(1, -110, 0, 24),
+	UDim2.fromOffset(14, 10),
+	15,
+	Color3.fromRGB(130, 235, 155),
+	Enum.TextXAlignment.Left
+)
+local countLabel = makeLabel(
+	panel,
+	UDim2.fromOffset(96, 24),
+	UDim2.new(1, -110, 0, 10),
+	14,
+	Color3.fromRGB(205, 212, 224),
+	Enum.TextXAlignment.Right
+)
 
-local angleLabel = Instance.new("TextLabel")
-angleLabel.Name = "AngleLabel"
-angleLabel.Size = UDim2.new(0, 140, 0, 26)
-angleLabel.Position = UDim2.new(0, 10, 0, 44)
-angleLabel.BackgroundTransparency = 1
-angleLabel.Text = "Угол: 45°"
-angleLabel.TextColor3 = Color3.new(1, 1, 1)
-angleLabel.TextScaled = true
-angleLabel.Font = Enum.Font.Gotham
-angleLabel.Parent = frame
+local angleLabel = makeLabel(
+	panel,
+	UDim2.new(1, -148, 0, 40),
+	UDim2.fromOffset(14, 40),
+	16,
+	Color3.fromRGB(240, 244, 250),
+	Enum.TextXAlignment.Left
+)
+local angleMinus = makeButton(
+	panel,
+	UDim2.fromOffset(56, 40),
+	UDim2.new(1, -128, 0, 40),
+	"◀",
+	Color3.fromRGB(58, 66, 82),
+	18
+)
+local anglePlus = makeButton(
+	panel,
+	UDim2.fromOffset(56, 40),
+	UDim2.new(1, -66, 0, 40),
+	"▶",
+	Color3.fromRGB(58, 66, 82),
+	18
+)
 
-local forceLabel = Instance.new("TextLabel")
-forceLabel.Name = "ForceLabel"
-forceLabel.Size = UDim2.new(0, 140, 0, 26)
-forceLabel.Position = UDim2.new(0, 10, 0, 76)
-forceLabel.BackgroundTransparency = 1
-forceLabel.Text = "Сила: 50"
-forceLabel.TextColor3 = Color3.new(1, 1, 1)
-forceLabel.TextScaled = true
-forceLabel.Font = Enum.Font.Gotham
-forceLabel.Parent = frame
+local powerLabel = makeLabel(
+	panel,
+	UDim2.new(1, -148, 0, 40),
+	UDim2.fromOffset(14, 86),
+	16,
+	Color3.fromRGB(240, 244, 250),
+	Enum.TextXAlignment.Left
+)
+local powerMinus = makeButton(
+	panel,
+	UDim2.fromOffset(56, 40),
+	UDim2.new(1, -128, 0, 86),
+	"−",
+	Color3.fromRGB(58, 66, 82),
+	20
+)
+local powerPlus = makeButton(
+	panel,
+	UDim2.fromOffset(56, 40),
+	UDim2.new(1, -66, 0, 86),
+	"+",
+	Color3.fromRGB(58, 66, 82),
+	20
+)
 
-local kickButton = Instance.new("TextButton")
-kickButton.Name = "KickButton"
-kickButton.Size = UDim2.new(0, 220, 0, 50)
-kickButton.Position = UDim2.new(0.5, -110, 0, 118)
-kickButton.BackgroundColor3 = Color3.fromRGB(0, 170, 80)
-kickButton.Text = "ПИНКНУТЬ КОЛОБКА"
-kickButton.TextColor3 = Color3.new(1, 1, 1)
-kickButton.TextScaled = true
-kickButton.Font = Enum.Font.GothamBold
-kickButton.Parent = frame
+local kickButton = makeButton(
+	panel,
+	UDim2.new(1, -24, 0, 50),
+	UDim2.fromOffset(12, 132),
+	"ПИНКНУТЬ КОЛОБКА",
+	Color3.fromRGB(232, 118, 36),
+	18
+)
 
-local countLabel = Instance.new("TextLabel")
-countLabel.Name = "CountLabel"
-countLabel.Size = UDim2.new(0, 200, 0, 24)
-countLabel.Position = UDim2.new(0, 10, 0, 182)
-countLabel.BackgroundTransparency = 1
-countLabel.Text = "Ударов: 0"
-countLabel.TextColor3 = Color3.new(1, 1, 1)
-countLabel.TextScaled = true
-countLabel.Font = Enum.Font.Gotham
-countLabel.Parent = frame
-
-local statusLabel = Instance.new("TextLabel")
-statusLabel.Name = "StatusLabel"
-statusLabel.Size = UDim2.new(1, -20, 0, 22)
-statusLabel.Position = UDim2.new(0, 10, 0, 208)
-statusLabel.BackgroundTransparency = 1
-statusLabel.Text = "Готов к удару"
-statusLabel.TextColor3 = Color3.fromRGB(120, 255, 120)
-statusLabel.TextScaled = true
-statusLabel.Font = Enum.Font.Gotham
-statusLabel.Parent = screenGui
-
--- --- RemoteEvent и значения состояния ---------------------------------------
-local function ensureRemote()
-    if not kickRemote then
-        kickRemote = ReplicatedStorage:FindFirstChild("KickRequest")
-    end
-    if not stateValue then
-        stateValue = ReplicatedStorage:FindFirstChild("RoundState")
-    end
-    if not countValue then
-        countValue = ReplicatedStorage:FindFirstChild("KickCount")
-    end
+local function refreshLabels()
+	angleLabel.Text = string.format("Прицел: %d°", aimAngleDeg)
+	powerLabel.Text = string.format("Сила: %d", kickPower)
 end
 
-local function updateUIFromServer()
-    ensureRemote()
-    if stateValue then
-        local ready = stateValue.Value == "ReadyToKick"
-        kickButton.Active = ready
-        kickButton.BackgroundColor3 = ready and Color3.fromRGB(0, 170, 80) or Color3.fromRGB(100, 100, 100)
-        statusLabel.Text = ready and "Готов к удару" or "Колобк движется… подождите остановки"
-        statusLabel.TextColor3 = ready and Color3.fromRGB(120, 255, 120) or Color3.fromRGB(255, 180, 120)
-    end
-    if countValue then
-        countLabel.Text = "Ударов: " .. tostring(countValue.Value)
-    end
+local function refreshState()
+	local isReady = roundStateValue.Value == "ReadyToKick"
+	if isReady then
+		statusLabel.Text = "Готов к удару"
+		statusLabel.TextColor3 = Color3.fromRGB(130, 235, 155)
+		kickButton.BackgroundColor3 = Color3.fromRGB(232, 118, 36)
+	else
+		statusLabel.Text = "Колобок катится..."
+		statusLabel.TextColor3 = Color3.fromRGB(255, 200, 100)
+		kickButton.BackgroundColor3 = Color3.fromRGB(110, 114, 124)
+	end
+	countLabel.Text = string.format("Ударов: %d", kickCountValue.Value)
 end
 
--- Периодически сверяемся с сервером (состояние и счётчик)
-task.spawn(function()
-    while true do
-        task.wait(0.2)
-        updateUIFromServer()
-    end
+angleMinus.Activated:Connect(function()
+	aimAngleDeg = wrapAngle(aimAngleDeg - PhysicsConfig.AIM_STEP_DEG)
+	localPlayer:SetAttribute("AimAngleDeg", aimAngleDeg)
+	refreshLabels()
 end)
 
-local function sendKick()
-    ensureRemote()
-    if not kickRemote then
-        warn("[CrazyAmazy] KickRequest RemoteEvent не найден")
-        return
-    end
-    if stateValue and stateValue.Value ~= "ReadyToKick" then
-        return
-    end
-    kickRemote:FireServer(currentAngle, currentForce)
-end
-
--- --- Управление углами/силой и пинок ----------------------------------------
--- Клавиша F — пинок (без блокировки через gameProcessed, как на Этапе 3)
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if input.KeyCode == Enum.KeyCode.Left then
-        currentAngle = math.max(PhysicsConfig.MIN_KICK_ANGLE, currentAngle - 15)
-        angleLabel.Text = "Угол: " .. tostring(currentAngle) .. "°"
-    elseif input.KeyCode == Enum.KeyCode.Right then
-        currentAngle = math.min(PhysicsConfig.MAX_KICK_ANGLE, currentAngle + 15)
-        angleLabel.Text = "Угол: " .. tostring(currentAngle) .. "°"
-    elseif input.KeyCode == Enum.KeyCode.Up then
-        currentForce = math.min(PhysicsConfig.MAX_KICK_FORCE, currentForce + 10)
-        forceLabel.Text = "Сила: " .. tostring(currentForce)
-    elseif input.KeyCode == Enum.KeyCode.Down then
-        currentForce = math.max(PhysicsConfig.MIN_KICK_FORCE, currentForce - 10)
-        forceLabel.Text = "Сила: " .. tostring(currentForce)
-    elseif input.KeyCode == Enum.KeyCode.F then
-        sendKick()
-    end
+anglePlus.Activated:Connect(function()
+	aimAngleDeg = wrapAngle(aimAngleDeg + PhysicsConfig.AIM_STEP_DEG)
+	localPlayer:SetAttribute("AimAngleDeg", aimAngleDeg)
+	refreshLabels()
 end)
 
-kickButton.MouseButton1Click:Connect(sendKick)
+powerMinus.Activated:Connect(function()
+	kickPower = math.clamp(kickPower - PhysicsConfig.POWER_STEP, PhysicsConfig.MIN_KICK_POWER, PhysicsConfig.MAX_KICK_POWER)
+	refreshLabels()
+end)
 
-print("[CrazyAmazy] KickInput.client — UI удара инициализирован")
+powerPlus.Activated:Connect(function()
+	kickPower = math.clamp(kickPower + PhysicsConfig.POWER_STEP, PhysicsConfig.MIN_KICK_POWER, PhysicsConfig.MAX_KICK_POWER)
+	refreshLabels()
+end)
+
+kickButton.Activated:Connect(function()
+	kickRemote:FireServer(aimAngleDeg, kickPower)
+end)
+
+roundStateValue:GetPropertyChangedSignal("Value"):Connect(refreshState)
+kickCountValue:GetPropertyChangedSignal("Value"):Connect(refreshState)
+
+refreshLabels()
+refreshState()

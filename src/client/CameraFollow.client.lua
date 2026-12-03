@@ -1,38 +1,52 @@
 --!strict
--- CrazyAmazy — камера следует за Колобком (Этап 3)
--- При обзоре не сбрасывает угол/силу (на Этапе 3 угол/сира задаются в UI).
+-- CrazyAmazy — камера слежения и прицеливания (Этап 4)
+-- Показывает персонажа, Колобка и направление прицела; плавно следует за шаром в движении.
 
-local Workspace = game:GetService("Workspace")
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local Players = game:GetService("Players") :: Players
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService") :: RunService
+local Workspace = game:GetService("Workspace") :: Workspace
 
-local player = Players.LocalPlayer
+local PhysicsConfig = require(ReplicatedStorage:WaitForChild("PhysicsConfig"))
+
+local localPlayer = Players.LocalPlayer
 local camera = Workspace.CurrentCamera
 
-local kolobok: BasePart? = nil
-local offset = Vector3.new(0, 14, 18)
+local CAMERA_DISTANCE = 18
+local CAMERA_HEIGHT = 10
+local LOOK_AHEAD = 3
+local FOLLOW_SMOOTHNESS = 8
 
-local function findKolobok(): BasePart?
-	for _, obj in ipairs(Workspace:GetChildren()) do
-		if obj:IsA("BasePart") and obj.Name == "Kolobok" then
-			return obj
-		end
-	end
-	return nil
+local function getAimDirection(): Vector3
+	local angleAttr = localPlayer:GetAttribute("AimAngleDeg")
+	local angleDeg = if typeof(angleAttr) == "number" then angleAttr else PhysicsConfig.DEFAULT_AIM_ANGLE_DEG
+	local rad = math.rad(angleDeg)
+	return Vector3.new(math.cos(rad), 0, math.sin(rad))
 end
 
-kolobok = findKolobok()
-
-RunService.RenderStepped:Connect(function()
-	if not kolobok then
-		kolobok = findKolobok()
-		if not kolobok then
+RunService.RenderStepped:Connect(function(dt: number)
+	if not camera then
+		camera = Workspace.CurrentCamera
+		if not camera then
 			return
 		end
 	end
 
-	-- Камера следует за Колобком с фиксированным смещением
-	camera.CFrame = CFrame.lookAt(kolobok.Position + offset, kolobok.Position)
-end)
+	local kolobok = Workspace:FindFirstChild("Kolobok") :: BasePart?
+	if not kolobok then
+		return
+	end
 
-print("[CrazyAmazy] CameraFollow.client — камера следует за Колобком")
+	camera.CameraType = Enum.CameraType.Scriptable
+
+	local aimDir = getAimDirection()
+	local ballPos = kolobok.Position
+
+	-- Камера располагается позади направления прицела и сверху, чтобы были видны и игрок, и Колобок, и стрелка
+	local desiredPos = ballPos - aimDir * CAMERA_DISTANCE + Vector3.new(0, CAMERA_HEIGHT, 0)
+	local lookTarget = ballPos + aimDir * LOOK_AHEAD + Vector3.new(0, 1, 0)
+	local desiredCFrame = CFrame.lookAt(desiredPos, lookTarget)
+
+	local alpha = math.clamp(dt * FOLLOW_SMOOTHNESS, 0, 1)
+	camera.CFrame = camera.CFrame:Lerp(desiredCFrame, alpha)
+end)

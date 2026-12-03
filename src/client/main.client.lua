@@ -1,10 +1,7 @@
 --!strict
--- CrazyAmazy — клиентский модуль (StarterPlayerScripts)
--- Этап 3: точка входа клиента.
--- KickInput.client.lua — отдельный LocalScript в той же папке, Rojo запустит его автономно.
+-- CrazyAmazy — точка входа клиента (StarterPlayerScripts)
+-- Этап 3: physics sandbox. Интерфейс удара создаёт отдельный LocalScript KickInput.
 
-local Players = game:GetService("Players")
+local Players = game:GetService("Players") :: Players
 
-local player = Players.LocalPlayer
-
-print(string.format("[CrazyAmazy Client] init — Этап 3 physics sandbox (игрок %s)", player.Name))
+print(string.format("[CrazyAmazy Client] Этап 3: physics sandbox (игрок %s)", Players.LocalPlayer.Name))
