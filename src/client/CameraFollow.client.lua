@@ -19,7 +19,8 @@ local FOLLOW_SMOOTHNESS = 8
 
 local function getAimDirection(): Vector3
 	local angleAttr = localPlayer:GetAttribute("AimAngleDeg")
-	local angleDeg = if typeof(angleAttr) == "number" then angleAttr else PhysicsConfig.DEFAULT_AIM_ANGLE_DEG
+	local defaultAngle = PhysicsConfig.DEFAULT_KICK_ANGLE or 270
+	local angleDeg = if typeof(angleAttr) == "number" then angleAttr else defaultAngle
 	local rad = math.rad(angleDeg)
 	return Vector3.new(math.cos(rad), 0, math.sin(rad))
 end

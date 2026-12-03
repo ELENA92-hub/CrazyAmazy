@@ -16,8 +16,12 @@ local kickCountValue = ReplicatedStorage:WaitForChild("KickCount") :: IntValue
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui")
 
-local aimAngleDeg = PhysicsConfig.DEFAULT_AIM_ANGLE_DEG
-local kickPower = PhysicsConfig.DEFAULT_KICK_POWER
+local aimAngleDeg: number = PhysicsConfig.DEFAULT_KICK_ANGLE or 270
+local kickPower: number = PhysicsConfig.DEFAULT_KICK_FORCE or 55
+local minForce: number = PhysicsConfig.MIN_KICK_FORCE or 10
+local maxForce: number = PhysicsConfig.MAX_KICK_FORCE or 100
+local angleStep: number = PhysicsConfig.KICK_ANGLE_STEP or 15
+local forceStep: number = PhysicsConfig.KICK_FORCE_STEP or 5
 localPlayer:SetAttribute("AimAngleDeg", aimAngleDeg)
 
 local function wrapAngle(deg: number): number
@@ -52,7 +56,7 @@ local function updateAimIndicator()
 
 	aimLine.Transparency = 0.15
 	local powerAlpha = math.clamp(
-		(kickPower - PhysicsConfig.MIN_KICK_POWER) / math.max(1, PhysicsConfig.MAX_KICK_POWER - PhysicsConfig.MIN_KICK_POWER),
+		(kickPower - minForce) / math.max(1, maxForce - minForce),
 		0,
 		1
 	)
@@ -234,24 +238,24 @@ local function refreshState()
 end
 
 angleMinus.Activated:Connect(function()
-	aimAngleDeg = wrapAngle(aimAngleDeg - PhysicsConfig.AIM_STEP_DEG)
+	aimAngleDeg = wrapAngle(aimAngleDeg - angleStep)
 	localPlayer:SetAttribute("AimAngleDeg", aimAngleDeg)
 	refreshLabels()
 end)
 
 anglePlus.Activated:Connect(function()
-	aimAngleDeg = wrapAngle(aimAngleDeg + PhysicsConfig.AIM_STEP_DEG)
+	aimAngleDeg = wrapAngle(aimAngleDeg + angleStep)
 	localPlayer:SetAttribute("AimAngleDeg", aimAngleDeg)
 	refreshLabels()
 end)
 
 powerMinus.Activated:Connect(function()
-	kickPower = math.clamp(kickPower - PhysicsConfig.POWER_STEP, PhysicsConfig.MIN_KICK_POWER, PhysicsConfig.MAX_KICK_POWER)
+	kickPower = math.clamp(kickPower - forceStep, minForce, maxForce)
 	refreshLabels()
 end)
 
 powerPlus.Activated:Connect(function()
-	kickPower = math.clamp(kickPower + PhysicsConfig.POWER_STEP, PhysicsConfig.MIN_KICK_POWER, PhysicsConfig.MAX_KICK_POWER)
+	kickPower = math.clamp(kickPower + forceStep, minForce, maxForce)
 	refreshLabels()
 end)
 
