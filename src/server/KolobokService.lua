@@ -125,7 +125,7 @@ local function buildSandbox(): Part
 	local spawn = Instance.new("SpawnLocation") :: SpawnLocation
 	spawn.Name = "SandboxSpawn"
 	spawn.Size = Vector3.new(6, 1, 6)
-	spawn.Position = origin + world.SPAWN_OFFSET + Vector3.new(0, 0.5, 0)
+	spawn.Position = origin + world.SPAWN_OFFSET + Vector3.new(0, 0.5, 7)
 	spawn.Anchored = true
 	spawn.CanCollide = false
 	spawn.Transparency = 1
@@ -380,6 +380,22 @@ function KolobokService.init(): ()
 	kickRemote.OnServerEvent:Connect(function(player: Player, angleDegrees: any, force: any)
 		KolobokService.handleKickRequest(player, angleDegrees, force)
 	end)
+
+	local function onPlayerAdded(player: Player)
+		player.CharacterAdded:Connect(function(character: Model)
+			local root = character:WaitForChild("HumanoidRootPart", 5) :: BasePart?
+			if root and kolobokPart then
+				task.wait(0.05)
+				local targetPos = kolobokPart.Position + Vector3.new(0, 3, 6)
+				root.CFrame = CFrame.lookAt(targetPos, kolobokPart.Position)
+			end
+		end)
+	end
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		onPlayerAdded(player)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
 
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastRequestAt[player] = nil
