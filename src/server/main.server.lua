@@ -13,7 +13,7 @@ local function requireModule(parent, name)
     return require(obj)
 end
 
-local KolobokService = requireModule(script.Parent, "KolobokService")
+local KolobokService = requireModule(script.Parent, "KolobokService.server.lua")
 
 local function init(): ()
 	print("[CrazyAmazy Server] init — Этап 3 physics sandbox")

@@ -18,7 +18,7 @@ local function requireModule(parent, name)
     return require(obj)
 end
 
-local PhysicsConfig = requireModule(ReplicatedStorage, "PhysicsConfig")
+local PhysicsConfig = requireModule(ReplicatedStorage, "PhysicsConfig.shared.lua")
 
 local KolobokService = {}
 
@@ -91,7 +91,7 @@ function KolobokService.init(): ()
 	kolobok.Massless = false
 	kolobok.CustomPhysicalProperties = PhysicalProperties.new(
 		PhysicsConfig.KOLOBOK_MASS,
-		PhysicsConfig.FRICTION, -- трение (высокое = быстрое затухание)
+		PhysicsConfig.FRICTION, -- трение (низкое = легче катается)
 		0.5 -- упругость
 	)
 	kolobok.Color = Color3.fromRGB(255, 200, 50)
@@ -125,7 +125,7 @@ function KolobokService.init(): ()
 		end
 	end)
 
-	-- Плавное торможение в Heartbeat: затухание скорости, пока Колобк движется
+	-- Плавное торможение в Heartbeat: мягкое затухание скорости, пока Колобк движется
 	RunService.Heartbeat:Connect(function()
 		if state ~= "Moving" then
 			return
@@ -134,7 +134,7 @@ function KolobokService.init(): ()
 			return
 		end
 		local velocity = kolobok.AssemblyLinearVelocity
-		-- Уменьшаем горизонтальную скорость на коэффициент DAMPING каждый кадр
+		-- Мягко уменьшаем горизонтальную скорость каждый кадр
 		local damping = PhysicsConfig.DAMPING
 		kolobok.AssemblyLinearVelocity = Vector3.new(
 			velocity.X * damping,
@@ -169,6 +169,9 @@ function KolobokService.handleKickRequest(player: Player, angleDegrees: number, 
 		warn("[CrazyAmazy] Колобк не создан")
 		return
 	end
+
+	-- Гарантированно открепляем Колобка перед применением импульса
+	kolobok.Anchored = false
 
 	-- Применяем импульс
 	local angleRad = math.rad(angleDegrees)

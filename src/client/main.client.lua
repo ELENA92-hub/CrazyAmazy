@@ -1,7 +1,7 @@
 --!strict
 -- CrazyAmazy — клиентский модуль (StarterPlayerScripts)
 -- Этап 3: точка входа клиента.
--- KickInput.lua — отдельный LocalScript в той же папке, Rojo запустит его автономно.
+-- KickInput.client.lua — отдельный LocalScript в той же папке, Rojo запустит его автономно.
 
 local Players = game:GetService("Players")
 

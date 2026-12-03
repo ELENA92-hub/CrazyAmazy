@@ -12,7 +12,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 -- --- Устойчивая загрузка модуля с fallback к дефолтным значениям -------------
 local PhysicsConfig = {}
 local function loadPhysicsConfig()
-    local obj = ReplicatedStorage:FindFirstChild("PhysicsConfig") or ReplicatedStorage:FindFirstChild("PhysicsConfig.lua")
+    local obj = ReplicatedStorage:FindFirstChild("PhysicsConfig.shared.lua") or ReplicatedStorage:FindFirstChild("PhysicsConfig")
     if obj then
         local ok, mod = pcall(require, obj)
         if ok and type(mod) == "table" then
@@ -29,11 +29,11 @@ local function loadPhysicsConfig()
         MIN_KICK_ANGLE = 0,
         MAX_KICK_ANGLE = 360,
         MIN_KICK_FORCE = 10,
-        MAX_KICK_FORCE = 60,
-        KOLOBOK_MASS = 8,
+        MAX_KICK_FORCE = 100,
+        KOLOBOK_MASS = 5,
         STOP_CHECK_INTERVAL = 0.05,
-        FRICTION = 2.0,
-        DAMPING = 0.97,
+        FRICTION = 0.3,
+        DAMPING = 0.99,
     }
 end
 
