@@ -163,6 +163,7 @@ local foxBarFill = makeFrame(foxBarBg, UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset
 local messageLabel = makeLabel(screenGui, UDim2.new(0.65, 0, 0, 30), UDim2.new(0.35, 0, 0, 174), 16, Color3.fromRGB(255, 240, 180), Enum.TextXAlignment.Center)
 messageLabel.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
 messageLabel.BackgroundTransparency = 0.3
+messageLabel.Visible = false
 
 -- Нижняя панель прицела (как в Этапе 4).
 local panel = makeFrame(screenGui, UDim2.fromOffset(250, 198), UDim2.new(1, -8, 1, -8), Color3.fromRGB(22, 26, 34), 0.14)
@@ -311,10 +312,12 @@ local function refreshMessage()
 	lastMessageSeq = seq
 	local text = messageValue.Value or ""
 	messageLabel.Text = text
+	messageLabel.Visible = text ~= ""
 	if text ~= "" then
 		task.delay(4, function()
 			if (messageSeq.Value or 0) == seq then
 				messageLabel.Text = ""
+				messageLabel.Visible = false
 			end
 		end)
 	end

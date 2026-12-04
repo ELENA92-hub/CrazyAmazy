@@ -84,3 +84,60 @@ RunService:BindToRenderStep("CrazyAmazyAvatarVisibility", Enum.RenderPriority.Ca
 		end
 	end
 end)
+
+-- Локальная метка и тонкий контур позволяют найти своего персонажа даже за
+-- декорациями; они не заменяют тело или внешность Roblox-аватара.
+local avatarMarker: BillboardGui? = nil
+local avatarHighlight: Highlight? = nil
+local function markCharacter(character: Model)
+	if avatarMarker then avatarMarker:Destroy() avatarMarker = nil end
+	if avatarHighlight then avatarHighlight:Destroy() avatarHighlight = nil end
+	local head = character:WaitForChild("Head", 10)
+	if localPlayer.Character ~= character or not head or not head:IsA("BasePart") then
+		warn("[CrazyAmazy Avatar] Не найдена голова персонажа")
+		return
+	end
+	local playerGui = localPlayer:WaitForChild("PlayerGui", 10)
+	if not playerGui or localPlayer.Character ~= character then return end
+	local marker = Instance.new("BillboardGui")
+	marker.Name = "CrazyAmazyAvatarMarker"
+	marker.Adornee = head
+	marker.AlwaysOnTop = true
+	marker.Size = UDim2.fromOffset(90, 26)
+	marker.StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0)
+	marker.MaxDistance = 80
+	marker.Parent = playerGui
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.fromRGB(61, 89, 55)
+	label.BackgroundTransparency = 0.2
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 15
+	label.Text = "ВЫ ▼"
+	label.Parent = marker
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = label
+	avatarMarker = marker
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "CrazyAmazyAvatarOutline"
+	highlight.Adornee = character
+	highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	highlight.FillTransparency = 1
+	highlight.OutlineColor = Color3.fromRGB(255, 246, 160)
+	highlight.OutlineTransparency = 0.15
+	highlight.Parent = character
+	avatarHighlight = highlight
+
+	-- Одна строка диагностики после того, как камера и место появления успели
+	-- обновиться; не требует от игрока искать скрытые свойства в Studio.
+	task.delay(3, function()
+		local currentCamera = Workspace.CurrentCamera
+		if localPlayer.Character ~= character or not head.Parent or not currentCamera then return end
+		local screenPosition, onScreen = currentCamera:WorldToViewportPoint(head.Position)
+		print(string.format("[CrazyAmazy Avatar] Head=%s, Transparency=%.2f, LocalTransparency=%.2f, onScreen=%s, viewport=(%.0f,%.0f), depth=%.1f", tostring(head.Position), head.Transparency, head.LocalTransparencyModifier, tostring(onScreen), screenPosition.X, screenPosition.Y, screenPosition.Z))
+	end)
+end
+localPlayer.CharacterAdded:Connect(function(character) task.spawn(markCharacter, character) end)
+if localPlayer.Character then task.spawn(markCharacter, localPlayer.Character) end
