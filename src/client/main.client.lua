@@ -1,7 +1,7 @@
 --!strict
 -- CrazyAmazy — точка входа клиента (StarterPlayerScripts)
--- Этап 3: physics sandbox. Интерфейс удара создаёт отдельный LocalScript KickInput.
+-- Полная игра: HUD создаёт KickInput, камера — CameraFollow.
 
 local Players = game:GetService("Players") :: Players
 
-print(string.format("[CrazyAmazy Client] Этап 3: physics sandbox (игрок %s)", Players.LocalPlayer.Name))
+print(string.format("[CrazyAmazy Client] Полная игра (игрок %s)", Players.LocalPlayer.Name))

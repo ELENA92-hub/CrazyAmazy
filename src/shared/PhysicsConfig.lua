@@ -58,6 +58,8 @@ PhysicsConfig.ANCHOR_WHEN_STOPPED = true
 
 -- --- Тестовая песочница ----------------------------------------------------
 -- ORIGIN — центр верхней грани площадки. Вся геометрия считается от него.
+-- Оставлена для совместимости с Этапом 3; полная трасса строится в TrackService
+-- по GameConfig.Track (старт Z=+10, Лиса Z=-100).
 PhysicsConfig.World = {
 	ORIGIN = Vector3.new(0, 1, -100),
 	PLATFORM_SIZE = 64,
@@ -68,5 +70,16 @@ PhysicsConfig.World = {
 	-- Если Колобок упал ниже ORIGIN.Y − KILL_DEPTH, он возвращается на старт.
 	KILL_DEPTH = 30,
 }
+
+-- --- Плоская форма (скалка-блин, Этап 10) -----------------------------------
+-- В зоне скалки Колобок сплющивается: хуже отскакивает (elasticity ниже),
+-- лучше скользит (friction ниже). Значения — гипотезы до плейтеста.
+PhysicsConfig.FLAT_SCALE_Y = 0.4
+PhysicsConfig.FLAT_FRICTION = 0.1
+PhysicsConfig.FLAT_ELASTICITY = 0.1
+
+-- --- Падение с трассы -------------------------------------------------------
+-- Если центр шара ниже GROUND_Y - KILL_DEPTH, шар возвращается на чекпоинт.
+PhysicsConfig.KILL_DEPTH = 20
 
 return PhysicsConfig
