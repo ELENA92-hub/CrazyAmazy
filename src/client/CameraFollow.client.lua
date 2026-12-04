@@ -1,6 +1,8 @@
 --!strict
--- CrazyAmazy — камера слежения и прицеливания (Этап 4)
--- Показывает персонажа, Колобка и направление прицела; плавно следует за шаром в движении.
+-- CrazyAmazy — камера слежения и прицеливания (Этап 4 + взгляд на Лису)
+-- Режимы: Ball (за Колобком, позади прицела) и Fox (у Лисы, вид на трассу).
+-- Режим переключается кнопкой «Взгляд на Лису» (атрибут CameraMode).
+-- Камера не сбрасывает выбранный угол/силу при обзоре.
 
 local Players = game:GetService("Players") :: Players
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +18,8 @@ local CAMERA_DISTANCE = 18
 local CAMERA_HEIGHT = 10
 local LOOK_AHEAD = 3
 local FOLLOW_SMOOTHNESS = 8
+local FOX_CAMERA_POS = Vector3.new(14, 12, -88)
+local FOX_CAMERA_TARGET = Vector3.new(0, 4, -100)
 
 local function getAimDirection(): Vector3
 	local angleAttr = localPlayer:GetAttribute("AimAngleDeg")
@@ -33,6 +37,15 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 	end
 
+	local mode = localPlayer:GetAttribute("CameraMode")
+	if mode == "Fox" then
+		camera.CameraType = Enum.CameraType.Scriptable
+		local desired = CFrame.lookAt(FOX_CAMERA_POS, FOX_CAMERA_TARGET)
+		local alpha = math.clamp(dt * FOLLOW_SMOOTHNESS, 0, 1)
+		camera.CFrame = camera.CFrame:Lerp(desired, alpha)
+		return
+	end
+
 	local kolobok = Workspace:FindFirstChild("Kolobok") :: BasePart?
 	if not kolobok then
 		return
@@ -43,7 +56,6 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local aimDir = getAimDirection()
 	local ballPos = kolobok.Position
 
-	-- Камера располагается позади направления прицела и сверху, чтобы были видны и игрок, и Колобок, и стрелка
 	local desiredPos = ballPos - aimDir * CAMERA_DISTANCE + Vector3.new(0, CAMERA_HEIGHT, 0)
 	local lookTarget = ballPos + aimDir * LOOK_AHEAD + Vector3.new(0, 1, 0)
 	local desiredCFrame = CFrame.lookAt(desiredPos, lookTarget)
