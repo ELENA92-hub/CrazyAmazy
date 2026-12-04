@@ -146,6 +146,9 @@ local function resetRun(newLevel: number): ()
 	FoxService.rebuild(currentLevel)
 	ObstacleService.rebuild(currentLevel)
 	KolobokService.resetBall()
+	for _, player in ipairs(Players:GetPlayers()) do
+		KolobokService.placeCharacter(player)
+	end
 	syncValues()
 	say(string.format("Уровень %d: %s. Добери Колобка до пасти Лисы!", currentLevel, tostring(level.Name or "")))
 end
