@@ -14,8 +14,8 @@ local PhysicsConfig = require(ReplicatedStorage:WaitForChild("PhysicsConfig"))
 local localPlayer = Players.LocalPlayer
 local camera = Workspace.CurrentCamera
 
-local CAMERA_DISTANCE = 18
-local CAMERA_HEIGHT = 10
+local CAMERA_DISTANCE = 23
+local CAMERA_HEIGHT = 12
 local LOOK_AHEAD = 3
 local FOLLOW_SMOOTHNESS = 8
 local FOX_CAMERA_POS = Vector3.new(14, 12, -88)
@@ -30,13 +30,14 @@ local function getAimDirection(): Vector3
 end
 
 RunService.RenderStepped:Connect(function(dt: number)
-	if not camera then
+	if camera ~= Workspace.CurrentCamera then
 		camera = Workspace.CurrentCamera
 		if not camera then
 			return
 		end
 	end
 
+	if not camera then return end
 	local mode = localPlayer:GetAttribute("CameraMode")
 	if mode == "Fox" then
 		camera.CameraType = Enum.CameraType.Scriptable
@@ -56,7 +57,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local aimDir = getAimDirection()
 	local ballPos = kolobok.Position
 
-	local desiredPos = ballPos - aimDir * CAMERA_DISTANCE + Vector3.new(0, CAMERA_HEIGHT, 0)
+	local desiredPos = ballPos - aimDir * CAMERA_DISTANCE + Vector3.new(0, CAMERA_HEIGHT, 0) + Vector3.new(-aimDir.Z, 0, aimDir.X) * 3
 	local lookTarget = ballPos + aimDir * LOOK_AHEAD + Vector3.new(0, 1, 0)
 	local desiredCFrame = CFrame.lookAt(desiredPos, lookTarget)
 

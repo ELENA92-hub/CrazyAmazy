@@ -37,6 +37,9 @@ PhysicsConfig.KICK_FORCE_STEP = 5
 -- качения определяется только торможением и не зависит от массы и трения.
 PhysicsConfig.MIN_KICK_SPEED = 14
 PhysicsConfig.MAX_KICK_SPEED = 26
+-- Подлёт только при сильном ударе; studs/s, гравитация и отскоки Roblox.
+PhysicsConfig.LIFT_THRESHOLD = 0.55
+PhysicsConfig.MAX_KICK_LIFT = 30
 
 -- --- Торможение -----------------------------------------------------------
 -- Горизонтальная скорость гасится по закону dv/dt = −k·v − a:

@@ -360,7 +360,7 @@ local function update(dt: number): ()
 	if flatPart and not flatActive then
 		local dx = ballPos.X - flatPart.Position.X
 		local dz = ballPos.Z - flatPart.Position.Z
-		if math.sqrt(dx * dx + dz * dz) <= (o.FLAT_RADIUS or 6) then
+		if math.abs(ballPos.Y - flatPart.Position.Y) <= 4 and math.sqrt(dx * dx + dz * dz) <= (o.FLAT_RADIUS or 6) then
 			flatUntil = timeAccum + (o.FLAT_SECONDS or 5)
 			applyFlat(ball)
 		end

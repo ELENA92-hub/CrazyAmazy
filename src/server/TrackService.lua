@@ -8,6 +8,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
 
 local GameConfig = require(ReplicatedStorage:WaitForChild("GameConfig"))
 
@@ -68,7 +69,7 @@ local function buildPlatforms(): ()
 			Vector3.new(0, gy - thickness / 2, centerZ),
 			color,
 			true,
-			Enum.Material.Plastic
+			if seg.Name == "Ravine" or seg.Name == "Oven" then Enum.Material.WoodPlanks else Enum.Material.Grass
 		)
 	end
 end
@@ -80,7 +81,7 @@ local function buildBumpers(): ()
 	local bumperHeight = (t.BUMPER_HEIGHT or 4) :: number
 	local gy = groundY()
 	local bumperY = gy - thickness + bumperHeight / 2
-	local color = Color3.fromRGB(80, 80, 80)
+	local color = Color3.fromRGB(126, 83, 48)
 	local segments = t.SEGMENTS or {}
 	for _, seg in ipairs(segments) do
 		local centerZ = (seg.CenterZ or 0) :: number
@@ -97,7 +98,7 @@ local function buildBumpers(): ()
 			Vector3.new(-offsetX, bumperY, centerZ),
 			color,
 			true,
-			Enum.Material.Plastic
+			Enum.Material.WoodPlanks
 		)
 		if not (isRavine and openSide == "East") then
 			makePart(
@@ -106,7 +107,7 @@ local function buildBumpers(): ()
 				Vector3.new(offsetX, bumperY, centerZ),
 				color,
 				true,
-				Enum.Material.Plastic
+				Enum.Material.WoodPlanks
 			)
 		end
 	end
@@ -118,7 +119,7 @@ local function buildBumpers(): ()
 		Vector3.new(0, bumperY, foxZ),
 		color,
 		true,
-		Enum.Material.Plastic
+		Enum.Material.WoodPlanks
 	)
 	makePart(
 		"BumperBackStart",
@@ -126,7 +127,7 @@ local function buildBumpers(): ()
 		Vector3.new(0, bumperY, 20),
 		color,
 		true,
-		Enum.Material.Plastic
+		Enum.Material.WoodPlanks
 	)
 end
 
@@ -165,6 +166,39 @@ local function buildDecorations(): ()
 	-- Камни в овраге.
 	makePart("RavineRock1", Vector3.new(4, 2, 4), Vector3.new(-4, gy + 1, -62), Color3.fromRGB(110, 110, 110), false, Enum.Material.Slate)
 	makePart("RavineRock2", Vector3.new(3, 2, 3), Vector3.new(4, gy + 1, -72), Color3.fromRGB(110, 110, 110), false, Enum.Material.Slate)
+	-- Деревянные доски моста и столбики ограждения только декоративные:
+	-- открытая сторона оврага остаётся открытой для падения.
+	for z = -78, -51, 3 do
+		makePart("BridgePlank", Vector3.new(11.8, 0.08, 2.8), Vector3.new(0, gy + 0.04, z), Color3.fromRGB(159, 107, 61), false, Enum.Material.WoodPlanks)
+	end
+	for _, seg in ipairs(track().SEGMENTS or {}) do
+		local width = seg.WidthX or 20
+		local middle = seg.CenterZ or 0
+		local length = seg.LengthZ or 30
+		for z = middle - length / 2 + 2, middle + length / 2 - 2, 7 do
+			for _, side in ipairs({-1, 1}) do
+				if not (seg.Name == "Ravine" and side == 1) then
+					makePart("FencePost", Vector3.new(1, 4.6, 1), Vector3.new(side * (width / 2 + 1), gy + 1.8, z), Color3.fromRGB(103, 59, 30), false, Enum.Material.Wood)
+				end
+			end
+		end
+	end
+	-- Лес за границами дорожки, цветы и округлые кроны.
+	for z = -100, 10, 11 do
+		for _, side in ipairs({-1, 1}) do
+			local x = side * (19 + (math.abs(z) % 7))
+			makePart("ForestFloor", Vector3.new(13, 1, 12), Vector3.new(x, gy - 0.6, z), Color3.fromRGB(88, 145, 65), false, Enum.Material.Grass)
+			makePart("ForestTrunk", Vector3.new(1.5, 9, 1.5), Vector3.new(x, gy + 4.5, z), Color3.fromRGB(115, 78, 46), false, Enum.Material.Wood)
+			local crown = makePart("ForestCrown", Vector3.new(7, 7, 7), Vector3.new(x, gy + 10, z), Color3.fromRGB(53 + math.abs(z) % 35, 140 + math.abs(z) % 45, 65), false, Enum.Material.Grass)
+			crown.Shape = Enum.PartType.Ball
+		end
+	end
+	for z = -45, 15, 5 do
+		for _, x in ipairs({-8, 8}) do
+			local flower = makePart("Wildflower", Vector3.new(0.6, 0.6, 0.6), Vector3.new(x, gy + 0.4, z), if z % 2 == 0 then Color3.fromRGB(255, 231, 108) else Color3.fromRGB(255, 148, 184), false, Enum.Material.SmoothPlastic)
+			flower.Shape = Enum.PartType.Ball
+		end
+	end
 	-- Логово Лисы: тёмный круг за спиной.
 	makePart("FoxDen", Vector3.new(10, 8, 2), Vector3.new(0, gy + 4, -109), Color3.fromRGB(60, 40, 30), false, Enum.Material.Slate)
 end
@@ -195,6 +229,10 @@ function TrackService.init(): ()
 		return
 	end
 	initialized = true
+	Lighting.ClockTime = 14
+	Lighting.Brightness = 2.5
+	Lighting.Ambient = Color3.fromRGB(115, 126, 100)
+	Lighting.OutdoorAmbient = Color3.fromRGB(150, 158, 132)
 	folder = Instance.new("Folder") :: Folder
 	folder.Name = FOLDER_NAME
 	folder.Parent = Workspace

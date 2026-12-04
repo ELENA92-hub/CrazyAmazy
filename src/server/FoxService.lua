@@ -59,7 +59,9 @@ local function buildFox(): ()
 	-- Тело, хвост, уши-основание (статичные, не вращаются).
 	local body = makePart("FoxBody", Vector3.new(6, 4, 8), Color3.fromRGB(230, 120, 40), Enum.Material.Plastic)
 	body.Position = Vector3.new(0, 3, -103)
+	body.Shape = Enum.PartType.Ball
 	local tail = makePart("FoxTail", Vector3.new(3, 3, 5), Color3.fromRGB(230, 120, 40), Enum.Material.Plastic)
+	tail.Shape = Enum.PartType.Ball
 	tail.Position = Vector3.new(0, 3, -108)
 	tail.CFrame = CFrame.new(tail.Position) * CFrame.Angles(0.5, 0, 0)
 	local tip = makePart("FoxTailTip", Vector3.new(3, 3, 2), Color3.fromRGB(255, 240, 220), Enum.Material.Plastic)
@@ -81,6 +83,9 @@ local function buildFox(): ()
 	addHeadPart("FoxEarL", Vector3.new(1.5, 2, 1), CFrame.new(-1.8, 2.5, -0.5), Color3.fromRGB(200, 90, 30))
 	addHeadPart("FoxEarR", Vector3.new(1.5, 2, 1), CFrame.new(1.8, 2.5, -0.5), Color3.fromRGB(200, 90, 30))
 	addHeadPart("FoxEyeL", Vector3.new(0.8, 0.8, 0.5), CFrame.new(-1.2, 0.5, 2.6), Color3.fromRGB(20, 20, 20))
+	addHeadPart("FoxNose", Vector3.new(0.9, 0.7, 0.5), CFrame.new(0, 0, 5.05), Color3.fromRGB(45, 26, 24))
+	addHeadPart("FoxCheekL", Vector3.new(1.3, 0.5, 0.3), CFrame.new(-1.5, -0.7, 2.6), Color3.fromRGB(255, 198, 150))
+	addHeadPart("FoxCheekR", Vector3.new(1.3, 0.5, 0.3), CFrame.new(1.5, -0.7, 2.6), Color3.fromRGB(255, 198, 150))
 	addHeadPart("FoxEyeR", Vector3.new(0.8, 0.8, 0.5), CFrame.new(1.2, 0.5, 2.6), Color3.fromRGB(20, 20, 20))
 
 	-- Зона приёма пасти: полупрозрачная неоновая зона перед мордой.

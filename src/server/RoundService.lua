@@ -19,6 +19,7 @@ local FoxService = require(script.Parent:WaitForChild("FoxService"))
 local ObstacleService = require(script.Parent:WaitForChild("ObstacleService"))
 local KolobokService = require(script.Parent:WaitForChild("KolobokService"))
 local SaveService = require(script.Parent:WaitForChild("SaveService"))
+local AvatarService = require(script.Parent:WaitForChild("AvatarService"))
 
 local RoundService = {}
 
@@ -32,6 +33,8 @@ local energy = 100
 local maxEnergy = 100
 local runCrumbs = 0
 local wheelUsed = false
+local kickPending = false
+local runGeneration = 0
 
 local KICK_COOLDOWN = 0.25
 local REJECT_WARN_COOLDOWN = 2
@@ -130,6 +133,8 @@ end
 -- --- Сброс забега -----------------------------------------------------------
 
 local function resetRun(newLevel: number): ()
+	runGeneration += 1
+	kickPending = false
 	currentLevel = math.max(1, newLevel or 1)
 	local level = GameConfig.getLevel(currentLevel)
 	maxEnergy = (level.MaxEnergy or 100) :: number
@@ -183,6 +188,9 @@ local function handleKick(player: Player, angleDegrees: any, force: any): ()
 	end
 	lastRequestAt[player] = now
 
+	if kickPending then
+		return
+	end
 	if phase ~= "Playing" then
 		reject(player, "раунд завершён (phase=" .. phase .. ")")
 		return
@@ -209,26 +217,23 @@ local function handleKick(player: Player, angleDegrees: any, force: any): ()
 		say("Не хватает энергии на удар! Нужен батут или крошка.")
 		return
 	end
-	energy -= cost
-	SaveService.recordKick(player)
-	local ok = KolobokService.applyKick(angleDegrees, force)
-	if ok then
-		syncValues()
-		print(
-			string.format(
-				"[CrazyAmazy] Удар от %s: угол %.0f°, сила %.0f, цена %d, энергия %d/%d",
-				player.Name,
-				angleDegrees,
-				force,
-				cost,
-				math.floor(energy),
-				math.floor(maxEnergy)
-			)
-		)
-	else
-		energy += cost
-		syncValues()
-	end
+	local ball = KolobokService.getBall()
+	if not ball then return end
+	kickPending = true
+	local generation = runGeneration
+	-- Анимация не доверяет клиенту и не блокирует обработку других событий.
+	task.spawn(function()
+		local ok, err = pcall(AvatarService.prepareKick, player, ball, angleDegrees)
+		if not ok then warn("[CrazyAmazy] Анимация удара: " .. tostring(err)) end
+		if generation ~= runGeneration then return end
+		kickPending = false
+		if player.Parent ~= Players or phase ~= "Playing" or KolobokService.getState() ~= "ReadyToKick" or energy < cost then return end
+		if KolobokService.applyKick(angleDegrees, force) then
+			energy -= cost
+			SaveService.recordKick(player)
+			syncValues()
+		end
+	end)
 end
 
 local function handleReset(player: Player, action: any): ()
