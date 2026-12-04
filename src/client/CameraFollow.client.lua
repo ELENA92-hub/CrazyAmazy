@@ -59,8 +59,28 @@ RunService.RenderStepped:Connect(function(dt: number)
 
 	local desiredPos = ballPos - aimDir * CAMERA_DISTANCE + Vector3.new(0, CAMERA_HEIGHT, 0) + Vector3.new(-aimDir.Z, 0, aimDir.X) * 3
 	local lookTarget = ballPos + aimDir * LOOK_AHEAD + Vector3.new(0, 1, 0)
+	-- Если аватар рядом, держим обоих в кадре, а не только центр шара.
+	local character = localPlayer.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if root and root:IsA("BasePart") and (root.Position - ballPos).Magnitude < 16 then
+		lookTarget = lookTarget:Lerp(root.Position, 0.3)
+	end
 	local desiredCFrame = CFrame.lookAt(desiredPos, lookTarget)
 
 	local alpha = math.clamp(dt * FOLLOW_SMOOTHNESS, 0, 1)
 	camera.CFrame = camera.CFrame:Lerp(desiredCFrame, alpha)
+end)
+
+-- Стандартная камера Roblox иногда оставляет локальную прозрачность тела
+-- после переключения режима. В режиме слежения восстанавливаем видимость
+-- своего аватара (реальная Transparency и одежда не изменяются).
+RunService:BindToRenderStep("CrazyAmazyAvatarVisibility", Enum.RenderPriority.Camera.Value + 1, function()
+	if localPlayer:GetAttribute("CameraMode") == "Fox" then return end
+	local character = localPlayer.Character
+	if not character then return end
+	for _, part in ipairs(character:GetDescendants()) do
+		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" and part.LocalTransparencyModifier ~= 0 then
+			part.LocalTransparencyModifier = 0
+		end
+	end
 end)

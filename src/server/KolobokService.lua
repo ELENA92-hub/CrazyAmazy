@@ -224,22 +224,34 @@ function KolobokService.init(): ()
 	countValue.Value = kickCount
 	countValue.Parent = ReplicatedStorage
 
+	-- Подключаемся до обхода уже присутствующих игроков: CharacterAdded мог
+	-- произойти до инициализации сервиса, особенно при Play в Studio.
+	local connected: { [Player]: boolean } = {}
 	local function onPlayerAdded(player: Player)
-		player.CharacterAdded:Connect(function(character: Model)
-			local root = character:WaitForChild("HumanoidRootPart", 5) :: BasePart?
-			local ball = kolobok
-			if root and ball then
-				task.wait(0.05)
-				local targetPos = ball.Position + Vector3.new(4, 3, 3)
-				root.CFrame = CFrame.lookAt(targetPos, ball.Position)
-			end
-		end)
-	end
-
-	for _, player in ipairs(Players:GetPlayers()) do
-		onPlayerAdded(player)
+		if connected[player] then return end
+		connected[player] = true
+		local function onCharacter(character: Model)
+			task.spawn(function()
+				local root = character:WaitForChild("HumanoidRootPart", 10)
+				local humanoid = character:WaitForChild("Humanoid", 10)
+				if not root or not root:IsA("BasePart") or not humanoid or not humanoid:IsA("Humanoid") then
+					warn("[CrazyAmazy] У персонажа нет Humanoid или HumanoidRootPart: " .. player.Name)
+					return
+				end
+				-- Дать стандартному Roblox-спавну завершиться, затем поставить
+				-- именно живой персонаж, а не отдельную декоративную модель.
+				task.wait(0.3)
+				if player.Character == character and character.Parent then
+					KolobokService.placeCharacter(player)
+				end
+			end)
+		end
+		player.CharacterAdded:Connect(onCharacter)
+		if player.Character then onCharacter(player.Character) end
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(function(player) connected[player] = nil end)
+	for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
 
 	RunService.Heartbeat:Connect(onHeartbeat)
 
@@ -283,6 +295,19 @@ function KolobokService.applyKick(angleDegrees: number, force: number): boolean
 	setKickCount(kickCount + 1)
 	setState("Moving")
 	return true
+end
+
+-- Ставим аватара рядом со стартом/Колобком без замены его внешнего вида.
+function KolobokService.placeCharacter(player: Player): ()
+	local character = player.Character
+	local ball = kolobok
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	if not character or not ball or not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then return end
+	local height = math.max(3, (humanoid.HipHeight or 2) + root.Size.Y / 2) + 0.2
+	local ballPos = ball.Position
+	local position = Vector3.new(ballPos.X + 4.5, TrackService.getGroundY() + height, ballPos.Z + 3)
+	character:PivotTo(CFrame.lookAt(position, Vector3.new(ballPos.X, position.Y, ballPos.Z)))
 end
 
 function KolobokService.resetBall(): ()
