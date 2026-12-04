@@ -98,6 +98,7 @@ local function makeLabel(parent: Instance, size: UDim2, position: UDim2, textSiz
 	label.Font = Enum.Font.GothamBold
 	label.TextColor3 = color
 	label.TextSize = textSize
+	label.TextScaled = true
 	label.TextXAlignment = align
 	label.Text = ""
 	label.Parent = parent
@@ -144,7 +145,8 @@ screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
 -- Верхняя панель: уровень, энергия, крошки, фаза Лисы.
-local topPanel = makeFrame(screenGui, UDim2.new(1, -16, 0, 96), UDim2.fromOffset(8, 8), Color3.fromRGB(22, 26, 34), 0.14)
+local topPanel = makeFrame(screenGui, UDim2.fromOffset(360, 80), UDim2.new(1, -8, 0, 90), Color3.fromRGB(22, 26, 34), 0.14)
+topPanel.AnchorPoint = Vector2.new(1, 0)
 local levelLabel = makeLabel(topPanel, UDim2.new(0.3, 0, 0, 24), UDim2.fromOffset(12, 6), 16, Color3.fromRGB(255, 220, 120), Enum.TextXAlignment.Left)
 local crumbsLabel = makeLabel(topPanel, UDim2.new(0.35, 0, 0, 24), UDim2.new(0.32, 0, 0, 6), 15, Color3.fromRGB(255, 200, 60), Enum.TextXAlignment.Left)
 local bestLabel = makeLabel(topPanel, UDim2.new(0.35, 0, 0, 24), UDim2.new(0.65, 0, 0, 6), 15, Color3.fromRGB(205, 212, 224), Enum.TextXAlignment.Right)
@@ -158,28 +160,41 @@ local foxBarBg = makeFrame(topPanel, UDim2.new(0.5, -16, 0, 14), UDim2.new(0.5, 
 local foxBarFill = makeFrame(foxBarBg, UDim2.new(0.5, 0, 1, 0), UDim2.fromOffset(0, 0), Color3.fromRGB(255, 120, 80), 0)
 
 -- Сообщение по центру сверху.
-local messageLabel = makeLabel(screenGui, UDim2.new(0.9, 0, 0, 30), UDim2.new(0.05, 0, 0, 112), 16, Color3.fromRGB(255, 240, 180), Enum.TextXAlignment.Center)
+local messageLabel = makeLabel(screenGui, UDim2.new(0.65, 0, 0, 30), UDim2.new(0.35, 0, 0, 174), 16, Color3.fromRGB(255, 240, 180), Enum.TextXAlignment.Center)
 messageLabel.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
 messageLabel.BackgroundTransparency = 0.3
 
 -- Нижняя панель прицела (как в Этапе 4).
-local panel = makeFrame(screenGui, UDim2.fromOffset(340, 216), UDim2.new(0.5, -170, 1, -232), Color3.fromRGB(22, 26, 34), 0.14)
+local panel = makeFrame(screenGui, UDim2.fromOffset(250, 198), UDim2.new(1, -8, 1, -8), Color3.fromRGB(22, 26, 34), 0.14)
+panel.AnchorPoint = Vector2.new(1, 1)
+local panelScale = Instance.new("UIScale")
+panelScale.Parent = panel
+local topScale = Instance.new("UIScale")
+topScale.Parent = topPanel
+local function resizeHud()
+	local camera = Workspace.CurrentCamera
+	local viewport = if camera then camera.ViewportSize else Vector2.new(800, 600)
+	panelScale.Scale = math.clamp(math.min(viewport.X / 520, viewport.Y / 430), 0.65, 1)
+	topScale.Scale = math.clamp(math.min(viewport.X / 650, viewport.Y / 450), 0.65, 1)
+end
+resizeHud()
+if Workspace.CurrentCamera then Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeHud) end
 local statusLabel = makeLabel(panel, UDim2.new(1, -110, 0, 24), UDim2.fromOffset(14, 10), 15, Color3.fromRGB(130, 235, 155), Enum.TextXAlignment.Left)
 local countLabel = makeLabel(panel, UDim2.fromOffset(96, 24), UDim2.new(1, -110, 0, 10), 14, Color3.fromRGB(205, 212, 224), Enum.TextXAlignment.Right)
-local angleLabel = makeLabel(panel, UDim2.new(1, -148, 0, 40), UDim2.fromOffset(14, 40), 16, Color3.fromRGB(240, 244, 250), Enum.TextXAlignment.Left)
-local angleMinus = makeButton(panel, UDim2.fromOffset(56, 40), UDim2.new(1, -128, 0, 40), "◀", Color3.fromRGB(58, 66, 82), 18)
-local anglePlus = makeButton(panel, UDim2.fromOffset(56, 40), UDim2.new(1, -66, 0, 40), "▶", Color3.fromRGB(58, 66, 82), 18)
-local powerLabel = makeLabel(panel, UDim2.new(1, -148, 0, 40), UDim2.fromOffset(14, 86), 16, Color3.fromRGB(240, 244, 250), Enum.TextXAlignment.Left)
-local powerMinus = makeButton(panel, UDim2.fromOffset(56, 40), UDim2.new(1, -128, 0, 86), "−", Color3.fromRGB(58, 66, 82), 20)
-local powerPlus = makeButton(panel, UDim2.fromOffset(56, 40), UDim2.new(1, -66, 0, 86), "+", Color3.fromRGB(58, 66, 82), 20)
-local costLabel = makeLabel(panel, UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 128), 13, Color3.fromRGB(150, 200, 255), Enum.TextXAlignment.Left)
-local kickButton = makeButton(panel, UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 152), "ПИНКНУТЬ КОЛОБКА", Color3.fromRGB(232, 118, 36), 18)
+local angleLabel = makeLabel(panel, UDim2.new(1, -148, 0, 40), UDim2.fromOffset(10, 34), 14, Color3.fromRGB(240, 244, 250), Enum.TextXAlignment.Left)
+local angleMinus = makeButton(panel, UDim2.fromOffset(48, 36), UDim2.new(1, -108, 0, 32), "◀", Color3.fromRGB(58, 66, 82), 18)
+local anglePlus = makeButton(panel, UDim2.fromOffset(48, 36), UDim2.new(1, -54, 0, 32), "▶", Color3.fromRGB(58, 66, 82), 18)
+local powerLabel = makeLabel(panel, UDim2.new(1, -148, 0, 40), UDim2.fromOffset(10, 74), 14, Color3.fromRGB(240, 244, 250), Enum.TextXAlignment.Left)
+local powerMinus = makeButton(panel, UDim2.fromOffset(48, 36), UDim2.new(1, -108, 0, 72), "−", Color3.fromRGB(58, 66, 82), 20)
+local powerPlus = makeButton(panel, UDim2.fromOffset(48, 36), UDim2.new(1, -54, 0, 72), "+", Color3.fromRGB(58, 66, 82), 20)
+local costLabel = makeLabel(panel, UDim2.new(1, -24, 0, 20), UDim2.fromOffset(10, 112), 13, Color3.fromRGB(150, 200, 255), Enum.TextXAlignment.Left)
+local kickButton = makeButton(panel, UDim2.new(1, -24, 0, 50), UDim2.fromOffset(12, 138), "ПИНКНУТЬ", Color3.fromRGB(232, 118, 36), 18)
 
 -- Кнопки действий справа.
-local foxViewButton = makeButton(screenGui, UDim2.fromOffset(130, 44), UDim2.new(1, -146, 0, 112), "Взгляд на Лису", Color3.fromRGB(58, 66, 82), 14)
-local wheelButton = makeButton(screenGui, UDim2.fromOffset(130, 44), UDim2.new(1, -146, 0, 162), "Колесо Фортуны", Color3.fromRGB(120, 80, 180), 14)
-local shopButton = makeButton(screenGui, UDim2.fromOffset(130, 44), UDim2.new(1, -146, 0, 212), "Печь / Витрина", Color3.fromRGB(180, 120, 40), 14)
-local wheelLabel = makeLabel(screenGui, UDim2.fromOffset(130, 40), UDim2.new(1, -146, 0, 262), 13, Color3.fromRGB(220, 200, 255), Enum.TextXAlignment.Center)
+local foxViewButton = makeButton(screenGui, UDim2.fromOffset(130, 44), UDim2.new(0, 8, 1, -154), "Взгляд на Лису", Color3.fromRGB(58, 66, 82), 14)
+local wheelButton = makeButton(screenGui, UDim2.fromOffset(130, 44), UDim2.new(0, 8, 1, -104), "Колесо Фортуны", Color3.fromRGB(120, 80, 180), 14)
+local shopButton = makeButton(screenGui, UDim2.fromOffset(130, 44), UDim2.new(0, 8, 1, -54), "Печь / Витрина", Color3.fromRGB(180, 120, 40), 14)
+local wheelLabel = makeLabel(screenGui, UDim2.fromOffset(130, 40), UDim2.new(0, 8, 1, -198), 13, Color3.fromRGB(220, 200, 255), Enum.TextXAlignment.Center)
 
 -- Экран победы/поражения.
 local endPanel = makeFrame(screenGui, UDim2.fromOffset(320, 220), UDim2.new(0.5, -160, 0.5, -110), Color3.fromRGB(22, 26, 34), 0.05)
@@ -203,6 +218,7 @@ local shopClose = makeButton(shopPanel, UDim2.new(1, -24, 0, 40), UDim2.fromOffs
 
 -- Подсказка обучения.
 local hintLabel = makeLabel(screenGui, UDim2.new(0.9, 0, 0, 26), UDim2.new(0.05, 0, 1, -270), 14, Color3.fromRGB(200, 210, 230), Enum.TextXAlignment.Center)
+hintLabel.Visible = false
 hintLabel.Text = "Выбери угол и силу, нажми ПИНКНУТЬ. Цель — пасть Лисы за минимум ударов!"
 
 -- --- Обновление HUD ----------------------------------------------------------

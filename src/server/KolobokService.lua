@@ -80,6 +80,12 @@ local function createBall(): Part
 	ball.Anchored = true
 	applyDefaultPhysics(ball)
 	ball.Color = KOLOBOK_COLOR
+	ball.Material = Enum.Material.SmoothPlastic
+	local face = Instance.new("Decal")
+	face.Name = "Face"
+	face.Face = Enum.NormalId.Front
+	face.Texture = "rbxasset://textures/face.png"
+	face.Parent = ball
 	ball.Parent = Workspace
 	return ball
 end
@@ -224,7 +230,7 @@ function KolobokService.init(): ()
 			local ball = kolobok
 			if root and ball then
 				task.wait(0.05)
-				local targetPos = ball.Position + Vector3.new(0, 3, 6)
+				local targetPos = ball.Position + Vector3.new(4, 3, 3)
 				root.CFrame = CFrame.lookAt(targetPos, ball.Position)
 			end
 		end)
@@ -255,7 +261,12 @@ function KolobokService.applyKick(angleDegrees: number, force: number): boolean
 	end
 	local angle = math.rad(angleDegrees or 270)
 	local speed = kickSpeedForForce(force or 55)
-	local velocity = Vector3.new(math.cos(angle), 0, math.sin(angle)) * speed
+	local horizontal = Vector3.new(math.cos(angle), 0, math.sin(angle)) * speed
+	local minForce = PhysicsConfig.MIN_KICK_FORCE or 10
+	local maxForce = PhysicsConfig.MAX_KICK_FORCE or 100
+	local strength = math.clamp(((force or 55) - minForce) / math.max(1, maxForce - minForce), 0, 1)
+	local lift = math.max(0, (strength - (PhysicsConfig.LIFT_THRESHOLD or 0.55)) / math.max(0.01, 1 - (PhysicsConfig.LIFT_THRESHOLD or 0.55))) * (PhysicsConfig.MAX_KICK_LIFT or 30)
+	local velocity = horizontal + Vector3.new(0, lift, 0)
 	ball.Anchored = false
 	local ok, message = pcall(function()
 		ball:SetNetworkOwner(nil)
